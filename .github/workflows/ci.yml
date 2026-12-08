@@ -1,0 +1,33 @@
+name: NovaCart CI
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: novacart_app
+          POSTGRES_PASSWORD: novacart_dev
+          POSTGRES_DB: novacart_db
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      DATABASE_URL: postgresql://novacart_app:novacart_dev@localhost:5432/novacart_db?schema=public
+      JWT_ACCESS_SECRET: ci-only-demo-secret-long-enough-not-production
+      ALLOW_DB_TESTS: 'true'
+      FRONTEND_URL: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - run: npm run db:generate
+      - run: npm run db:deploy
+      - run: npm run db:seed
+      - run: npm run build
+      - run: npm test
+      - run: npm run test:integration
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

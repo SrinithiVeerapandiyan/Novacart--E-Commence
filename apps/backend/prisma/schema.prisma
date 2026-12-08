@@ -1,0 +1,630 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+
+model Role {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name String @unique
+  description String? 
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  users User[] @relation("User_roleId")
+  @@map("roles")
+}
+
+model User {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  roleId String @map("role_id") @db.Uuid
+  firstName String @map("first_name")
+  lastName String? @map("last_name")
+  email String @unique
+  phone String? 
+  passwordHash String @map("password_hash")
+  avatarUrl String? @map("avatar_url")
+  status String @default("ACTIVE")
+  emailVerified Boolean @default(false) @map("email_verified")
+  lastLoginAt DateTime? @map("last_login_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  role Role @relation("User_roleId", fields: [roleId], references: [id], onDelete: Restrict)
+  addresses Address[] @relation("Address_userId")
+  refreshTokens RefreshToken[] @relation("RefreshToken_userId")
+  verificationTokens VerificationToken[] @relation("VerificationToken_userId")
+  inventoryTransactions InventoryTransaction[] @relation("InventoryTransaction_performedBy")
+  cart Cart? @relation("Cart_userId")
+  wishlist Wishlist? @relation("Wishlist_userId")
+  orders Order[] @relation("Order_userId")
+  statusChanges OrderStatusHistory[] @relation("OrderStatusHistory_changedBy")
+  reviewedReturns ReturnRequest[] @relation("ReturnRequest_reviewedBy")
+  processedRefunds Refund[] @relation("Refund_processedBy")
+  couponUsages CouponUsage[] @relation("CouponUsage_userId")
+  reviews Review[] @relation("Review_userId")
+  notifications Notification[] @relation("Notification_userId")
+  tickets SupportTicket[] @relation("SupportTicket_userId")
+  supportMessages SupportMessage[] @relation("SupportMessage_senderId")
+  auditLogs AuditLog[] @relation("AuditLog_actorId")
+  updatedSettings SystemSetting[] @relation("SystemSetting_updatedBy")
+  @@index([roleId])
+  @@map("users")
+}
+
+model Address {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  fullName String @map("full_name")
+  phone String 
+  addressLine1 String @map("address_line1")
+  addressLine2 String? @map("address_line2")
+  landmark String? 
+  city String 
+  state String 
+  postalCode String @map("postal_code")
+  country String @default("India")
+  addressType String @default("HOME") @map("address_type")
+  isDefault Boolean @default(false) @map("is_default")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user User @relation("Address_userId", fields: [userId], references: [id], onDelete: Restrict)
+  @@index([userId])
+  @@map("addresses")
+}
+
+model RefreshToken {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  tokenHash String @unique @map("token_hash")
+  tokenFamilyId String @map("token_family_id") @db.Uuid
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user User @relation("RefreshToken_userId", fields: [userId], references: [id], onDelete: Restrict)
+  @@index([userId, expiresAt])
+  @@map("refresh_tokens")
+}
+
+model VerificationToken {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  tokenHash String @unique @map("token_hash")
+  purpose String 
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  usedAt DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user User @relation("VerificationToken_userId", fields: [userId], references: [id], onDelete: Restrict)
+  @@map("verification_tokens")
+}
+
+model Category {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  parentId String? @map("parent_id") @db.Uuid
+  name String 
+  slug String @unique
+  description String? 
+  imageUrl String? @map("image_url")
+  displayOrder Int @default(0) @map("display_order")
+  isActive Boolean @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  parent Category? @relation("Category_parentId", fields: [parentId], references: [id], onDelete: Restrict)
+  children Category[] @relation("Category_parentId")
+  products Product[] @relation("Product_categoryId")
+  attributes CategoryAttribute[] @relation("CategoryAttribute_categoryId")
+  @@index([parentId])
+  @@map("categories")
+}
+
+model Brand {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name String @unique
+  slug String @unique
+  logoUrl String? @map("logo_url")
+  description String? 
+  isActive Boolean @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  products Product[] @relation("Product_brandId")
+  @@map("brands")
+}
+
+model Product {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  categoryId String @map("category_id") @db.Uuid
+  brandId String? @map("brand_id") @db.Uuid
+  name String 
+  slug String @unique
+  shortDescription String? @map("short_description")
+  description String 
+  status String @default("DRAFT")
+  isFeatured Boolean @default(false) @map("is_featured")
+  taxRate Decimal @default(0) @map("tax_rate") @db.Decimal(12, 2)
+  averageRating Decimal @default(0) @map("average_rating") @db.Decimal(12, 2)
+  reviewCount Int @default(0) @map("review_count")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  category Category @relation("Product_categoryId", fields: [categoryId], references: [id], onDelete: Restrict)
+  brand Brand? @relation("Product_brandId", fields: [brandId], references: [id], onDelete: Restrict)
+  variants ProductVariant[] @relation("ProductVariant_productId")
+  images ProductImage[] @relation("ProductImage_productId")
+  attributeValues ProductAttributeValue[] @relation("ProductAttributeValue_productId")
+  wishlistItems WishlistItem[] @relation("WishlistItem_productId")
+  reviews Review[] @relation("Review_productId")
+  @@index([categoryId, status])
+  @@index([brandId, status])
+  @@index([status, createdAt])
+  @@map("products")
+}
+
+model ProductVariant {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId String @map("product_id") @db.Uuid
+  sku String @unique
+  variantName String @map("variant_name")
+  attributes Json @default("{}")
+  price Decimal @db.Decimal(12, 2)
+  compareAtPrice Decimal? @map("compare_at_price") @db.Decimal(12, 2)
+  costPrice Decimal? @map("cost_price") @db.Decimal(12, 2)
+  weightGrams Int? @map("weight_grams")
+  isActive Boolean @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  product Product @relation("ProductVariant_productId", fields: [productId], references: [id], onDelete: Restrict)
+  images ProductImage[] @relation("ProductImage_variantId")
+  inventory Inventory? @relation("Inventory_variantId")
+  reservations StockReservation[] @relation("StockReservation_variantId")
+  cartItems CartItem[] @relation("CartItem_variantId")
+  orderItems OrderItem[] @relation("OrderItem_variantId")
+  @@index([productId])
+  @@index([price])
+  @@map("product_variants")
+}
+
+model ProductImage {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId String @map("product_id") @db.Uuid
+  variantId String? @map("variant_id") @db.Uuid
+  imageUrl String @map("image_url")
+  storageKey String? @map("storage_key")
+  altText String? @map("alt_text")
+  displayOrder Int @default(0) @map("display_order")
+  isPrimary Boolean @default(false) @map("is_primary")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  product Product @relation("ProductImage_productId", fields: [productId], references: [id], onDelete: Restrict)
+  variant ProductVariant? @relation("ProductImage_variantId", fields: [variantId], references: [id], onDelete: Restrict)
+  @@index([productId])
+  @@map("product_images")
+}
+
+model CategoryAttribute {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  categoryId String @map("category_id") @db.Uuid
+  name String 
+  attributeKey String @map("attribute_key")
+  dataType String @map("data_type")
+  unit String? 
+  options Json? 
+  isRequired Boolean @default(false) @map("is_required")
+  isFilterable Boolean @default(false) @map("is_filterable")
+  isVariantAttribute Boolean @default(false) @map("is_variant_attribute")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  category Category @relation("CategoryAttribute_categoryId", fields: [categoryId], references: [id], onDelete: Restrict)
+  values ProductAttributeValue[] @relation("ProductAttributeValue_attributeId")
+  @@unique([categoryId, attributeKey])
+  @@map("category_attributes")
+}
+
+model ProductAttributeValue {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId String @map("product_id") @db.Uuid
+  attributeId String @map("attribute_id") @db.Uuid
+  value Json 
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  product Product @relation("ProductAttributeValue_productId", fields: [productId], references: [id], onDelete: Restrict)
+  attribute CategoryAttribute @relation("ProductAttributeValue_attributeId", fields: [attributeId], references: [id], onDelete: Restrict)
+  @@unique([productId, attributeId])
+  @@map("product_attribute_values")
+}
+
+model Inventory {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  variantId String @unique @map("variant_id") @db.Uuid
+  quantityOnHand Int @default(0) @map("quantity_on_hand")
+  reservedQuantity Int @default(0) @map("reserved_quantity")
+  reorderLevel Int @default(5) @map("reorder_level")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  variant ProductVariant @relation("Inventory_variantId", fields: [variantId], references: [id], onDelete: Restrict)
+  transactions InventoryTransaction[] @relation("InventoryTransaction_inventoryId")
+  @@map("inventory")
+}
+
+model InventoryTransaction {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  inventoryId String @map("inventory_id") @db.Uuid
+  orderId String? @map("order_id") @db.Uuid
+  performedBy String? @map("performed_by") @db.Uuid
+  transactionType String @map("transaction_type")
+  quantityChange Int @map("quantity_change")
+  reservedChange Int @default(0) @map("reserved_change")
+  previousQuantity Int @map("previous_quantity")
+  newQuantity Int @map("new_quantity")
+  reason String? 
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  inventory Inventory @relation("InventoryTransaction_inventoryId", fields: [inventoryId], references: [id], onDelete: Restrict)
+  order Order? @relation("InventoryTransaction_orderId", fields: [orderId], references: [id], onDelete: Restrict)
+  performedByUser User? @relation("InventoryTransaction_performedBy", fields: [performedBy], references: [id], onDelete: Restrict)
+  @@index([inventoryId, createdAt])
+  @@map("inventory_transactions")
+}
+
+model StockReservation {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId String @map("order_id") @db.Uuid
+  variantId String @map("variant_id") @db.Uuid
+  quantity Int 
+  status String @default("ACTIVE")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  order Order @relation("StockReservation_orderId", fields: [orderId], references: [id], onDelete: Restrict)
+  variant ProductVariant @relation("StockReservation_variantId", fields: [variantId], references: [id], onDelete: Restrict)
+  @@unique([orderId, variantId])
+  @@index([status, expiresAt])
+  @@map("stock_reservations")
+}
+
+model Cart {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId String @unique @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user User @relation("Cart_userId", fields: [userId], references: [id], onDelete: Restrict)
+  items CartItem[] @relation("CartItem_cartId")
+  @@map("carts")
+}
+
+model CartItem {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cartId String @map("cart_id") @db.Uuid
+  variantId String @map("variant_id") @db.Uuid
+  quantity Int 
+  savedForLater Boolean @default(false) @map("saved_for_later")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  cart Cart @relation("CartItem_cartId", fields: [cartId], references: [id], onDelete: Restrict)
+  variant ProductVariant @relation("CartItem_variantId", fields: [variantId], references: [id], onDelete: Restrict)
+  @@unique([cartId, variantId])
+  @@map("cart_items")
+}
+
+model Wishlist {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId String @unique @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user User @relation("Wishlist_userId", fields: [userId], references: [id], onDelete: Restrict)
+  items WishlistItem[] @relation("WishlistItem_wishlistId")
+  @@map("wishlists")
+}
+
+model WishlistItem {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  wishlistId String @map("wishlist_id") @db.Uuid
+  productId String @map("product_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  wishlist Wishlist @relation("WishlistItem_wishlistId", fields: [wishlistId], references: [id], onDelete: Restrict)
+  product Product @relation("WishlistItem_productId", fields: [productId], references: [id], onDelete: Restrict)
+  @@unique([wishlistId, productId])
+  @@map("wishlist_items")
+}
+
+model Order {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderNumber String @unique @map("order_number")
+  userId String @map("user_id") @db.Uuid
+  couponId String? @map("coupon_id") @db.Uuid
+  orderStatus String @default("PENDING_PAYMENT") @map("order_status")
+  paymentMethod String @map("payment_method")
+  currency String @default("INR")
+  subtotal Decimal @db.Decimal(12, 2)
+  discountAmount Decimal @default(0) @map("discount_amount") @db.Decimal(12, 2)
+  taxAmount Decimal @default(0) @map("tax_amount") @db.Decimal(12, 2)
+  shippingAmount Decimal @default(0) @map("shipping_amount") @db.Decimal(12, 2)
+  totalAmount Decimal @map("total_amount") @db.Decimal(12, 2)
+  shippingAddress Json @map("shipping_address")
+  billingAddress Json @map("billing_address")
+  idempotencyKey String @map("idempotency_key")
+  cancellationReason String? @map("cancellation_reason")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  inventoryTransactions InventoryTransaction[] @relation("InventoryTransaction_orderId")
+  reservations StockReservation[] @relation("StockReservation_orderId")
+  user User @relation("Order_userId", fields: [userId], references: [id], onDelete: Restrict)
+  coupon Coupon? @relation("Order_couponId", fields: [couponId], references: [id], onDelete: Restrict)
+  items OrderItem[] @relation("OrderItem_orderId")
+  history OrderStatusHistory[] @relation("OrderStatusHistory_orderId")
+  shipment Shipment? @relation("Shipment_orderId")
+  payment Payment? @relation("Payment_orderId")
+  couponUsage CouponUsage? @relation("CouponUsage_orderId")
+  tickets SupportTicket[] @relation("SupportTicket_orderId")
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([orderStatus, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId String @map("order_id") @db.Uuid
+  variantId String @map("variant_id") @db.Uuid
+  productName String @map("product_name")
+  variantName String @map("variant_name")
+  sku String 
+  imageUrl String? @map("image_url")
+  quantity Int 
+  unitPrice Decimal @map("unit_price") @db.Decimal(12, 2)
+  discountAmount Decimal @default(0) @map("discount_amount") @db.Decimal(12, 2)
+  taxAmount Decimal @default(0) @map("tax_amount") @db.Decimal(12, 2)
+  lineTotal Decimal @map("line_total") @db.Decimal(12, 2)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  order Order @relation("OrderItem_orderId", fields: [orderId], references: [id], onDelete: Restrict)
+  variant ProductVariant @relation("OrderItem_variantId", fields: [variantId], references: [id], onDelete: Restrict)
+  returns ReturnRequest[] @relation("ReturnRequest_orderItemId")
+  review Review? @relation("Review_orderItemId")
+  @@index([orderId])
+  @@index([variantId])
+  @@map("order_items")
+}
+
+model OrderStatusHistory {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId String @map("order_id") @db.Uuid
+  previousStatus String? @map("previous_status")
+  newStatus String @map("new_status")
+  changedBy String? @map("changed_by") @db.Uuid
+  notes String? 
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  order Order @relation("OrderStatusHistory_orderId", fields: [orderId], references: [id], onDelete: Restrict)
+  changedByUser User? @relation("OrderStatusHistory_changedBy", fields: [changedBy], references: [id], onDelete: Restrict)
+  @@index([orderId])
+  @@map("order_status_history")
+}
+
+model Shipment {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId String @unique @map("order_id") @db.Uuid
+  carrierName String? @map("carrier_name")
+  trackingNumber String? @map("tracking_number")
+  trackingUrl String? @map("tracking_url")
+  status String @default("PENDING")
+  estimatedDeliveryAt DateTime? @map("estimated_delivery_at") @db.Timestamptz(3)
+  shippedAt DateTime? @map("shipped_at") @db.Timestamptz(3)
+  deliveredAt DateTime? @map("delivered_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  order Order @relation("Shipment_orderId", fields: [orderId], references: [id], onDelete: Restrict)
+  @@map("shipments")
+}
+
+model ReturnRequest {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderItemId String @map("order_item_id") @db.Uuid
+  quantity Int 
+  reason String 
+  status String @default("REQUESTED")
+  resolution String? 
+  reviewedBy String? @map("reviewed_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  orderItem OrderItem @relation("ReturnRequest_orderItemId", fields: [orderItemId], references: [id], onDelete: Restrict)
+  reviewedByUser User? @relation("ReturnRequest_reviewedBy", fields: [reviewedBy], references: [id], onDelete: Restrict)
+  refunds Refund[] @relation("Refund_returnRequestId")
+  @@index([orderItemId])
+  @@map("return_requests")
+}
+
+model Payment {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId String @unique @map("order_id") @db.Uuid
+  provider String 
+  providerOrderId String? @unique @map("provider_order_id")
+  providerPaymentId String? @unique @map("provider_payment_id")
+  amount Decimal @db.Decimal(12, 2)
+  currency String @default("INR")
+  status String @default("PENDING")
+  failureReason String? @map("failure_reason")
+  paidAt DateTime? @map("paid_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  order Order @relation("Payment_orderId", fields: [orderId], references: [id], onDelete: Restrict)
+  refunds Refund[] @relation("Refund_paymentId")
+  @@map("payments")
+}
+
+model Refund {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  paymentId String @map("payment_id") @db.Uuid
+  returnRequestId String? @map("return_request_id") @db.Uuid
+  providerRefundId String? @unique @map("provider_refund_id")
+  amount Decimal @db.Decimal(12, 2)
+  reason String 
+  status String @default("PENDING")
+  processedBy String? @map("processed_by") @db.Uuid
+  processedAt DateTime? @map("processed_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  payment Payment @relation("Refund_paymentId", fields: [paymentId], references: [id], onDelete: Restrict)
+  returnRequest ReturnRequest? @relation("Refund_returnRequestId", fields: [returnRequestId], references: [id], onDelete: Restrict)
+  processedByUser User? @relation("Refund_processedBy", fields: [processedBy], references: [id], onDelete: Restrict)
+  @@index([paymentId])
+  @@map("refunds")
+}
+
+model PaymentWebhookEvent {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  provider String 
+  eventId String @map("event_id")
+  eventType String @map("event_type")
+  payload Json 
+  processingStatus String @default("RECEIVED") @map("processing_status")
+  processedAt DateTime? @map("processed_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  @@unique([provider, eventId])
+  @@map("payment_webhook_events")
+}
+
+model Coupon {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code String @unique
+  discountType String @map("discount_type")
+  discountValue Decimal @map("discount_value") @db.Decimal(12, 2)
+  minimumOrderAmount Decimal @default(0) @map("minimum_order_amount") @db.Decimal(12, 2)
+  maximumDiscount Decimal? @map("maximum_discount") @db.Decimal(12, 2)
+  usageLimit Int? @map("usage_limit")
+  perUserLimit Int @default(1) @map("per_user_limit")
+  startsAt DateTime @map("starts_at") @db.Timestamptz(3)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  isActive Boolean @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  orders Order[] @relation("Order_couponId")
+  usages CouponUsage[] @relation("CouponUsage_couponId")
+  @@map("coupons")
+}
+
+model CouponUsage {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  couponId String @map("coupon_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  orderId String @unique @map("order_id") @db.Uuid
+  discountAmount Decimal @map("discount_amount") @db.Decimal(12, 2)
+  status String @default("RESERVED")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  coupon Coupon @relation("CouponUsage_couponId", fields: [couponId], references: [id], onDelete: Restrict)
+  user User @relation("CouponUsage_userId", fields: [userId], references: [id], onDelete: Restrict)
+  order Order @relation("CouponUsage_orderId", fields: [orderId], references: [id], onDelete: Restrict)
+  @@index([couponId, userId, status])
+  @@map("coupon_usage")
+}
+
+model Review {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  productId String @map("product_id") @db.Uuid
+  orderItemId String @unique @map("order_item_id") @db.Uuid
+  rating Int 
+  title String 
+  comment String 
+  status String @default("PENDING")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user User @relation("Review_userId", fields: [userId], references: [id], onDelete: Restrict)
+  product Product @relation("Review_productId", fields: [productId], references: [id], onDelete: Restrict)
+  orderItem OrderItem @relation("Review_orderItemId", fields: [orderItemId], references: [id], onDelete: Restrict)
+  @@index([productId, status])
+  @@map("reviews")
+}
+
+model Banner {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title String 
+  subtitle String? 
+  imageUrl String @map("image_url")
+  targetUrl String @map("target_url")
+  displayOrder Int @default(0) @map("display_order")
+  startsAt DateTime? @map("starts_at") @db.Timestamptz(3)
+  expiresAt DateTime? @map("expires_at") @db.Timestamptz(3)
+  isActive Boolean @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  @@map("banners")
+}
+
+model Notification {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  type String 
+  title String 
+  message String 
+  targetUrl String? @map("target_url")
+  readAt DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user User @relation("Notification_userId", fields: [userId], references: [id], onDelete: Restrict)
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model SupportTicket {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId String? @map("user_id") @db.Uuid
+  orderId String? @map("order_id") @db.Uuid
+  contactEmail String @map("contact_email")
+  subject String 
+  description String 
+  priority String @default("NORMAL")
+  status String @default("OPEN")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user User? @relation("SupportTicket_userId", fields: [userId], references: [id], onDelete: Restrict)
+  order Order? @relation("SupportTicket_orderId", fields: [orderId], references: [id], onDelete: Restrict)
+  messages SupportMessage[] @relation("SupportMessage_ticketId")
+  @@index([userId])
+  @@map("support_tickets")
+}
+
+model SupportMessage {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ticketId String @map("ticket_id") @db.Uuid
+  senderId String @map("sender_id") @db.Uuid
+  message String 
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ticket SupportTicket @relation("SupportMessage_ticketId", fields: [ticketId], references: [id], onDelete: Restrict)
+  sender User @relation("SupportMessage_senderId", fields: [senderId], references: [id], onDelete: Restrict)
+  @@index([ticketId])
+  @@map("support_messages")
+}
+
+model AuditLog {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorId String? @map("actor_id") @db.Uuid
+  action String 
+  entityType String @map("entity_type")
+  entityId String? @map("entity_id")
+  oldValues Json? @map("old_values")
+  newValues Json? @map("new_values")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  actor User? @relation("AuditLog_actorId", fields: [actorId], references: [id], onDelete: Restrict)
+  @@index([entityType, entityId])
+  @@map("audit_logs")
+}
+
+model SystemSetting {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  settingKey String @unique @map("setting_key")
+  settingValue Json @map("setting_value")
+  updatedBy String? @map("updated_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  updatedByUser User? @relation("SystemSetting_updatedBy", fields: [updatedBy], references: [id], onDelete: Restrict)
+  @@map("system_settings")
+}
